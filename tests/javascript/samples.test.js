@@ -1,6 +1,6 @@
 'use strict';
 // Decode every sample with the generated JavaScript code and compare the
-// result with its golden file in tests/expected/ (made by scripts/gen_expected.py).
+// result with its golden file in tests/expected/ (made by ./gradlew expectedUpdate).
 
 const { describe, it } = require('node:test');
 const assert = require('node:assert/strict');
@@ -12,7 +12,7 @@ const SAMPLES = path.join(REPO, 'samples');
 const EXPECTED = path.join(REPO, 'tests', 'expected');
 
 if (!fs.existsSync(path.join(__dirname, 'generated', 'Pcapng.js'))) {
-  throw new Error('no generated code; run: python scripts/compile.py --target javascript');
+  throw new Error('no generated code; run: ./gradlew :javascript:kscCompile');
 }
 const { summarize, linkFields, parseFile } = require('./pcapngSummary');
 
@@ -30,7 +30,7 @@ for (const name of sampleNames) {
     const load = () => {
       if (!cache) {
         const goldenPath = path.join(EXPECTED, `${name}.json`);
-        assert.ok(fs.existsSync(goldenPath), `no golden file ${goldenPath}; run: python scripts/gen_expected.py ${name}`);
+        assert.ok(fs.existsSync(goldenPath), `no golden file ${goldenPath}; run: ./gradlew expectedUpdate -Psamples=${name}`);
         const expected = JSON.parse(fs.readFileSync(goldenPath, 'utf8'));
         const parsed = parseFile(path.join(SAMPLES, `${name}.pcapng`));
         cache = { expected, parsed, summary: summarize(parsed) };

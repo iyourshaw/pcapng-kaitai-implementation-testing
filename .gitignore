@@ -2,20 +2,19 @@
 
 # build outputs
 build/
+.gradle/
+.kotlin/
 __pycache__/
 .pytest_cache/
 
-# generated decoders (rebuilt by scripts/compile.py). The Graphviz diagrams in
-# tests/graphviz/dot/ and svg/ are committed on purpose (scripts/graphviz.py).
+# generated decoders (rebuilt by ./gradlew kscCompile). The Graphviz diagrams in
+# tests/graphviz/dot/ and svg/ are committed on purpose (:graphviz:graphvizUpdate).
 tests/*/generated/
 tests/cpp/generated98/
 
 # per-language tooling
 tests/python/.venv/
 tests/javascript/node_modules/
-tests/java/build/
-tests/java/.gradle/
-tests/java/.kotlin/
 tests/csharp/bin/
 tests/csharp/obj/
 tests/lua/vendor/

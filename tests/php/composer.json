@@ -1,6 +1,6 @@
 {
     "name": "pcapng-kaitai/php-tests",
-    "description": "Decodes the pcapng samples with the PHP code that ksc generates (in generated/, made by scripts/compile.py).",
+    "description": "Decodes the pcapng samples with the PHP code that ksc generates (in generated/, made by ./gradlew :php:kscCompile).",
     "type": "project",
     "license": "Apache-2.0",
     "require": {

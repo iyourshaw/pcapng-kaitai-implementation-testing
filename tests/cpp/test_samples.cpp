@@ -1,5 +1,5 @@
 // Decodes every sample with the generated C++ code and compares the result with
-// its golden file in tests/expected/ (made by scripts/gen_expected.py).
+// its golden file in tests/expected/ (made by ./gradlew expectedUpdate).
 // A failure lists the JSON paths that differ, as a JSON Patch (json::diff).
 
 #include <algorithm>
@@ -72,7 +72,7 @@ struct Case {
         if (!golden) {
             fs::path p = expected_dir() / (name + ".json");
             if (!fs::is_regular_file(p)) {
-                throw std::runtime_error("no golden file " + p.string() + "; run: python scripts/gen_expected.py " + name);
+                throw std::runtime_error("no golden file " + p.string() + "; run: ./gradlew expectedUpdate -Psamples=" + name);
             }
             std::ifstream in(p);
             golden = std::make_unique<json>(json::parse(in));

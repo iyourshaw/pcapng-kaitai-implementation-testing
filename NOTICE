@@ -53,7 +53,10 @@ Tools and libraries that are used but not included
     Test dependencies: pytest, JUnit, Jackson, JsonUnit, Hamcrest, Gradle,
       NUnit, GoogleTest, nlohmann/json, luaunit, dkjson, Composer, PHPUnit
       and minitest
+    Build tools: the Gradle plugins gradle-node-plugin (Apache-2.0),
+      gradle-use-python-plugin (MIT) and gradle-download-task (Apache-2.0),
+      Jackson (Apache-2.0) in build-logic, and clang in the Docker tools image
   The Lua runtime, luaunit and dkjson are downloaded into tests/lua/vendor/,
-  the C++ ones into the CMake build directory, Composer and the PHP packages
+  the C++ ones into tests/cpp/native/build/deps/, Composer and the PHP packages
   into tests/php/.tools/ and tests/php/vendor/, and the Ruby gems into
   tests/ruby/vendor/. None of these locations is committed.

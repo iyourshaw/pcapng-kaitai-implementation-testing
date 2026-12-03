@@ -1,7 +1,7 @@
 # Decodes every sample with the generated Ruby code and compares the result with
-# its golden file in tests/expected/ (made by scripts/gen_expected.py).
+# its golden file in tests/expected/ (made by ./gradlew expectedUpdate).
 #
-#   bundle exec ruby test_samples.rb       (from tests/ruby; scripts/run_tests.py does this)
+#   bundle exec ruby test_samples.rb       (from tests/ruby; ./gradlew :ruby:test does this)
 
 HERE = __dir__
 $LOAD_PATH.unshift(File.join(HERE, "generated"), HERE)
@@ -11,7 +11,7 @@ require "minitest/autorun"
 require "json_diff"
 
 generated = File.join(HERE, "generated", "pcapng.rb")
-abort "no generated Ruby in #{File.dirname(generated)}; run: python scripts/compile.py --target ruby" unless File.file?(generated)
+abort "no generated Ruby in #{File.dirname(generated)}; run: ./gradlew :ruby:kscCompile" unless File.file?(generated)
 require "pcapng_summary"
 
 REPO = ENV["PCAPNG_REPO_DIR"] || File.expand_path("../..", HERE)
@@ -29,7 +29,7 @@ class SampleCase
   def expected(key)
     @expected ||= begin
       golden = File.join(EXPECTED_DIR, "#{@name}.json")
-      raise Minitest::Assertion, "no golden file #{golden}; run: python scripts/gen_expected.py #{@name}" unless File.file?(golden)
+      raise Minitest::Assertion, "no golden file #{golden}; run: ./gradlew expectedUpdate -Psamples=#{@name}" unless File.file?(golden)
       JSON.parse(File.read(golden, encoding: "UTF-8"))
     end
     @expected.fetch(key)

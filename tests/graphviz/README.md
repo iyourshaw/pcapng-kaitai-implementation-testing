@@ -17,12 +17,12 @@ The diagrams are derived from the specs and keep each spec's license: Apache-2.0
 ## Regenerating
 
 ```sh
-python scripts/graphviz.py            # rewrite dot/, svg/ and warnings.txt, then commit them
-python scripts/graphviz.py --check    # what CI runs; changes nothing
+./gradlew :graphviz:graphvizUpdate    # rewrite dot/, svg/ and warnings.txt, then commit them
+./gradlew :graphviz:graphvizCheck     # what CI runs (and part of ./gradlew check); changes nothing
 ```
 
-`dot` comes from `PATH` (or `$DOT`). On Windows without Graphviz, the script uses WSL's
-(`sudo apt install graphviz`). The CI job `graphviz` installs Graphviz from apt and fails if:
+`dot` comes from `PATH` (or `$DOT`). Without it, the build uses `dot` from its Docker image
+(`docker/Dockerfile`; Docker must be running). The CI job `graphviz` installs Graphviz from apt and fails if:
 - **a `.dot` is stale**: ksc's output for the current specs differs from `dot/`, or a file
   was added or removed;
 - **an SVG doesn't match its `.dot`**: the sha256 stamp is wrong. The SVG bytes aren't
@@ -31,8 +31,8 @@ python scripts/graphviz.py --check    # what CI runs; changes nothing
 - **the warnings changed** compared with `warnings.txt`.
 
 If it fails, CI regenerates the diagrams and uploads them as the `graphviz-diagrams` artifact.
-Both ksc's output and the SVGs are reproducible: running the script twice changes nothing, on
-Windows (WSL Graphviz 2.43) and Linux alike.
+Both ksc's output and the SVGs are reproducible: running graphvizUpdate twice changes nothing, on
+Windows (Graphviz 2.43 in the Docker image) and Linux alike.
 
 ## How the pcapng pieces fit
 

@@ -1,5 +1,5 @@
 """Decode every sample with the generated Python code and compare the result
-with its golden file in tests/expected/ (made by scripts/gen_expected.py)."""
+with its golden file in tests/expected/ (made by ./gradlew expectedUpdate)."""
 
 import json
 from functools import lru_cache
@@ -21,7 +21,7 @@ def test_samples_found():
 @lru_cache(maxsize=None)
 def expected(name: str) -> dict:
     path = EXPECTED / f"{name}.json"
-    assert path.is_file(), f"no golden file {path}; run: python scripts/gen_expected.py {name}"
+    assert path.is_file(), f"no golden file {path}; run: ./gradlew expectedUpdate -Psamples={name}"
     return json.loads(path.read_text(encoding="utf-8"))
 
 

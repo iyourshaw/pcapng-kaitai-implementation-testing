@@ -1,11 +1,15 @@
-// Builds the Java code that ksc generates from pcapng.ksy (in generated/, made
-// by scripts/compile.py) and decodes every sample with it.
+// Builds the Java code that ksc generates from pcapng.ksy (kscCompile -> generated/)
+// and decodes every sample with it.
+//
+//   ./gradlew :java:buildCheck    compile the generated code
+//   ./gradlew :java:test          decode every sample
 
 plugins {
     java
+    id("pcapng.ksc-target")
 }
 
-val repoRoot = rootDir.parentFile.parentFile
+val repoRoot: File = rootDir
 
 java {
     toolchain {
@@ -34,9 +38,14 @@ dependencies {
     testImplementation("org.hamcrest:hamcrest:3.0")
 }
 
+tasks.kscCompile {
+    extraArgs = listOf("--java-package", "pcapng.formats")
+}
+
 sourceSets {
     main {
-        java.srcDir("generated")
+        // The generated code, which also makes compileJava depend on kscCompile.
+        java.srcDir(tasks.kscCompile.flatMap { it.outputDir })
     }
 }
 
@@ -45,6 +54,13 @@ tasks.withType<JavaCompile>().configureEach {
     // Report the generated code's warnings. this-escape is left out: every
     // ksc-generated class calls _read() from its constructor.
     options.compilerArgs.addAll(listOf("-Xlint:all", "-Xlint:-serial", "-Xlint:-this-escape", "-Xmaxwarns", "10000"))
+}
+
+// Layer 2: the generated code compiles.
+tasks.register("buildCheck") {
+    group = "verification"
+    description = "Compiles the generated Java code."
+    dependsOn(tasks.compileJava)
 }
 
 tasks.test {

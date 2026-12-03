@@ -9,7 +9,7 @@ require dirname(__DIR__) . '/vendor/autoload.php';
 $generated = dirname(__DIR__) . '/generated';
 $files = glob($generated . '/*.php') ?: [];
 if ($files === []) {
-    fwrite(STDERR, "no generated PHP in $generated; run: python scripts/compile.py --target php\n");
+    fwrite(STDERR, "no generated PHP in $generated; run: ./gradlew :php:kscCompile\n");
     exit(1);
 }
 foreach ($files as $file) {

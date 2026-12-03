@@ -1,6 +1,6 @@
 <!--
   Builds the C# code that ksc generates from pcapng.ksy (in generated/, made by
-  scripts/compile.py) and decodes every sample with it.
+  ./gradlew :csharp:kscCompile) and decodes every sample with it.
 -->
 <Project Sdk="Microsoft.NET.Sdk">
 

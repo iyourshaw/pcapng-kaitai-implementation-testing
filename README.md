@@ -4,7 +4,7 @@
 
 Tests for an implementation of a cross-platform pcapng decoder using Kaitai Struct.
 
-Includes scripts to compile the pcapng implementation to every language supported by Kaitai Struct,
+Includes a Gradle build that compiles the pcapng implementation to every language supported by Kaitai Struct,
 synthetic sample pcapng files, and decode test projects for Java, Python, JavaScript, C#, C++, Lua,
 PHP and Ruby.
 
@@ -19,62 +19,121 @@ link type, which `pcapng` itself can't look up. Each block file takes the sectio
 `is_le`, since a type in another file can't inherit it. [`tests/graphviz/`](tests/graphviz/README.md)
 shows how the pieces fit, with a diagram of each.
 
-## Prerequisites
+## Quick start (Docker)
 
+All you need is [Docker](https://docs.docker.com/get-docker/) (Docker Desktop on Windows and
+macOS) and a clone with the submodule:
+
+```sh
+git clone --recurse-submodules https://github.com/iyourshaw/pcapng-kaitai-implementation-testing.git
+cd pcapng-kaitai-implementation-testing
+docker compose run --rm tests                      # everything: ./gradlew check --continue
+```
+
+Anything after `tests` is passed to Gradle (see [The build](#the-build)):
+
+```sh
+docker compose run --rm tests test                 # decode tests for every language
+docker compose run --rm tests :python:test         # one language
+docker compose run --rm tests kscCheckAll          # layer 1: every ksc target
+docker compose run --rm tests expectedCheck        # the golden files (tshark is in the image)
+docker compose run --rm tests graphvizUpdate       # rewrites tests/graphviz, then commit it
+```
+
+The image ([`docker/Dockerfile`](docker/Dockerfile)) has every toolchain: Temurin 25, ksc 0.11,
+Python, Node, .NET 10, clang, Lua 5.4, PHP 8.5, Ruby, Graphviz and tshark, on Ubuntu 26.04 (amd64
+and arm64). The first run builds it, which takes a few minutes; later runs reuse it. The container
+works on a copy of the repository in a Docker volume, so it never touches your checkout, except
+that `expectedUpdate` and `graphvizUpdate` write the files you'd commit. The volumes keep build
+outputs and caches between runs; `docker compose down -v` removes them.
+
+## Running natively
+
+Without Docker, everything runs through the Gradle wrapper (`./gradlew`, Gradle 9.9.3) with the
+toolchains installed on your machine. Each language's toolchain
+is looked up only when its tasks run, so you need just the ones for the targets you test. A
+missing one fails only that target's tasks: with `MISSING: <what to install>` for ksc, C#, C++,
+Lua, PHP, Ruby, Docker and tshark, and with the plugin's own error for Python and Node.
+
+- **Temurin JDK 25**: Gradle runs on it (`gradle/gradle-daemon-jvm.properties`) and the Java tests
+  are built with it. Gradle finds it through `JAVA_HOME`, `~/.jdks` and the usual install locations,
+  and never downloads one.
 - **ksc 0.11** on `PATH`, or set `KSC`. On Linux/macOS, unzip `kaitai-struct-compiler-0.11.zip` from the
   [ksc releases](https://github.com/kaitai-io/kaitai_struct_compiler/releases/tag/0.11) and point `KSC`
   at its `bin/kaitai-struct-compiler`. It runs on the `java` on `PATH`.
-- **Python 3.10+**:
-  ```sh
-  python -m venv tests/python/.venv
-  tests/python/.venv/Scripts/pip install -r tests/python/requirements.txt   # bin/pip on Linux/macOS
-  ```
-- **Node 20+**: `npm ci` in `tests/javascript`. `build_check.py` and `run_tests.py` do this if needed.
-- **Temurin JDK 25**: the scripts find it through `JAVA_HOME` or `~/.jdks`. Gradle comes from the
-  wrapper in `tests/java` (9.9.1).
+- **Python 3.10+** on `PATH`. The [use-python](https://github.com/xvik/gradle-use-python-plugin)
+  plugin creates `tests/python/.venv` and installs `requirements.txt` into it.
+- **Node 20+** with npm on `PATH`. The [node-gradle](https://github.com/node-gradle/gradle-node-plugin)
+  plugin runs `npm ci` in `tests/javascript`.
 - **.NET 10 SDK** for C# (`winget install Microsoft.DotNet.SDK.10`, or set `DOTNET`).
-- **C++**: GCC, Clang, CMake 3.24+ and Ninja on Linux. On Windows the scripts build in **WSL**
-  (`sudo apt install g++ clang cmake ninja-build` there); MSVC isn't used. CMake downloads the
-  Kaitai runtime, GoogleTest and nlohmann/json (pinned by sha256). `tests/cpp/run.sh` does the
-  build and the test run, and also works by hand.
+- **C++**: clang on Linux (`apt install clang`); GCC is never used. On Windows the C++ build runs
+  in **Docker** (Docker Desktop must be running), in the same image as the quick start
+  (`pcapng-kaitai-tests`, from `docker/Dockerfile`). Use `-Pcpp.docker=true` to
+  use Docker on Linux too. The C++ build downloads the Kaitai runtime, GoogleTest and nlohmann/json
+  (pinned by sha256).
 - **Lua 5.4** (`winget install DEVCOM.Lua`, `apt install lua5.4`, or set `LUA`). The Kaitai Lua
-  runtime, luaunit and dkjson are single files that the scripts download (pinned by sha256) to
+  runtime, luaunit and dkjson are single files that the build downloads (pinned by sha256) to
   `tests/lua/vendor/`.
 - **PHP 8.4+** (`winget install PHP.PHP.8.5`, or set `PHP`) with bcmath, dom, iconv, mbstring,
-  openssl, xml, xmlwriter and zip. The Windows build has no `php.ini`, so the scripts turn on
+  openssl, xml, xmlwriter and zip. The Windows build has no `php.ini`, so the build turns on
   whichever of these aren't loaded with `-d extension=...`. Composer 2.11.2 is downloaded (pinned by
-  sha256) to `tests/php/.tools/`, and `composer install` runs if `tests/php/vendor/` is missing.
+  sha256) to `tests/php/.tools/`, and `composer install` fills `tests/php/vendor/`.
 - **Ruby 3.3+** with Bundler (`winget install RubyInstallerTeam.RubyWithDevKit.4.0`, or set
-  `RUBY`). The scripts run `bundle install` into `tests/ruby/vendor/bundle/`. When Ruby is
-  installed, `compile.py --all` also runs upstream's own `_build/check-errors` as a cross-check.
-- **Graphviz** (`dot`) for the diagrams (`apt install graphviz`; on Windows the script uses WSL's).
-- **tshark** (Wireshark) is needed only to regenerate the golden files.
+  `RUBY`). The build runs `bundle install` into `tests/ruby/vendor/bundle/`. When Ruby is
+  installed, `kscCheckAll` also runs upstream's own `_build/check-errors` as a cross-check.
+- **Graphviz** (`dot`, or set `DOT`) for the diagrams (`apt install graphviz`). Without it, the
+  build uses `dot` from the Docker image.
+- **tshark** (Wireshark) is needed only for the golden files.
 
 The generated decoders go to `tests/<lang>/generated/` and aren't committed. The Graphviz
 diagrams are the exception: they're committed in `tests/graphviz/`.
 
-## Compile, Build and Test Scripts
+## The build
 
-| Layer | Command | Checks |
-|---|---|---|
-| 1. Compile | `python scripts/compile.py --all` | `ksc` accepts the specs for every target (`build/ksc-all/`) |
-| 2. Build | `python scripts/build_check.py` | The generated code compiles or loads in each language (C++: as C++11 and as real C++98, with GCC and Clang) |
-| 3. Decode | `python scripts/run_tests.py` | Each language decodes every sample and matches `tests/expected/` |
-| Diagrams | `python scripts/graphviz.py [--check]` | Regenerates (or, with `--check`, verifies) the committed Graphviz diagrams in `tests/graphviz/` |
+The root project and `settings.gradle.kts` hold layer 1 and the golden files. Each language is a
+subproject in `tests/<lang>`, and the conventions and task types are in `build-logic/` (an
+included build).
 
-Each script takes `--target java,python,javascript,csharp,cpp,lua,php,ruby` (all of them by default)
-to pick languages. `build_check.py` and `run_tests.py` run the compile step first unless you pass
-`--no-compile`. A language whose toolchain isn't installed is reported as MISSING, which fails the run.
+| Goal | Command |
+|---|---|
+| Compile the specs for every test target, or one | `./gradlew kscCompile`, `./gradlew :python:kscCompile` |
+| 1. Compile: `ksc` accepts the specs for every target (`build/ksc-all/`) | `./gradlew kscCheckAll` |
+| 2. Build: the generated code compiles or loads (C++: as C++11 and as real C++98) | `./gradlew buildCheck`, `./gradlew :lua:buildCheck` |
+| 3. Decode: each language decodes every sample and matches `tests/expected/` | `./gradlew test`, `./gradlew :ruby:test` |
+| All of it, plus the diagram check | `./gradlew check --continue` |
+| Diagrams | `./gradlew :graphviz:graphvizCheck`, `./gradlew :graphviz:graphvizUpdate` |
+| Golden files | `./gradlew expectedCheck`, `./gradlew expectedUpdate [-Psamples=pcapng-basic,example]` |
 
-`ksc` exits with 0 even when it reports errors, so `compile.py` reads its `--ksc-json-output`
-log. Known `ksc` limitations are listed in `KNOWN_FAILURES` in `scripts/compile.py`. At the
-moment that's just the construct backend, which can't handle the switched endianness that
+The targets are `java`, `python`, `javascript`, `csharp`, `cpp`, `lua`, `php` and `ruby`. A
+`buildCheck` or `test` compiles that target's specs first. With `--continue`, a failing target
+doesn't stop the others, and Gradle lists the failed tasks at the end.
+
+How each language is driven:
+- **Java**: the `java` plugin; the generated code is a source directory of `main`.
+- **Python** and **JavaScript**: the [use-python](https://github.com/xvik/gradle-use-python-plugin)
+  and [node-gradle](https://github.com/node-gradle/gradle-node-plugin) plugins, the most widely used
+  for each. `buildCheck` runs `build_check.py` / `build-check.js` in the test project.
+- **C++**: Gradle's [C++ plugins](https://docs.gradle.org/current/userguide/building_cpp_projects.html)
+  (`cpp-library`, `cpp-unit-test`) with clang, in a separate build, `tests/cpp/native`, which the
+  `:cpp` project runs (directly on Linux, in Docker on Windows).
+- **C#**, **Lua**, **PHP** and **Ruby**: task types in `build-logic` that run the toolchain. No
+  Gradle plugin for these is good enough: the .NET plugins are little used, built for Gradle 8 and
+  restore at configuration time; for Lua and PHP there are none; and the JRuby plugin runs JRuby,
+  not MRI, and is unmaintained.
+- Pinned downloads (the Lua files, composer.phar, the C++ dependencies) use the
+  [gradle-download-task](https://github.com/michel-kraemer/gradle-download-task) plugin, with
+  sha256 verification.
+
+`ksc` exits with 0 even when it reports errors, so `kscCompile` reads its `--ksc-json-output`
+log. Known `ksc` limitations are listed in `knownKscFailures` in the root `build.gradle.kts`. At
+the moment that's just the construct backend, which can't handle the switched endianness that
 `pcapng` uses.
 
-Known build problems are listed in `KNOWN_BUILD_FAILURES` in `scripts/build_check.py` and reported
-as XFAIL. At the moment that's one, in Lua: upstream `ipv4_packet` and `protocol_body` import each
-other, and Lua's `require` recurses forever on the cycle. The Lua decode tests load the generated
-modules with a cycle-tolerant searcher, so decoding is still tested.
+Known build problems are listed in each target's `knownFailures` (in
+`build-logic/src/main/kotlin/pcapng.<lang>.gradle.kts`) and reported as XFAIL. At the moment
+that's one, in Lua: upstream `ipv4_packet` and `protocol_body` import each other, and Lua's
+`require` recurses forever on the cycle. The Lua decode tests load the generated modules with a
+cycle-tolerant searcher, so decoding is still tested.
 
 ### Languages without test projects
 
@@ -88,7 +147,7 @@ Layer 1 still checks that ksc accepts the specs for all of these:
   endianness it reads `enum:` fields with methods that don't exist, and it never passes the
   byte order to types that take params. It also mistypes a `switch-on` over an instance, and
   some integer expressions.
-- **construct**: it can't do pcapng's calculated endianness (see `KNOWN_FAILURES`).
+- **construct**: it can't do pcapng's calculated endianness (see `knownKscFailures`).
 
 ### Spec patches in the submodule
 
@@ -127,17 +186,18 @@ gets wrong and how it could be improved. For example, `pcapng_link_frame`:
 
 `.github/workflows/tests.yml` runs on every push and pull request, and can be started by hand from
 the Actions tab:
-- `compile`: layer 1 for every ksc target, on Ubuntu.
-- `graphviz`: `scripts/graphviz.py --check` on Ubuntu, with Graphviz from apt. It fails if the
-  committed diagrams are stale; then the regenerated ones are uploaded as an artifact.
-- `test`: layers 2 and 3 for each language, on Ubuntu and on Windows. C++ runs on Ubuntu only,
-  because GitHub's Windows runners have no WSL (15 jobs).
+- `docker`: everything, with the same command as the quick start
+  (`docker compose run --rm tests check kscCheckAll expectedCheck --continue`), on Ubuntu: layer 1
+  for every ksc target, layers 2 and 3 for every language, the diagram check and the golden-file
+  check. If the committed diagrams are stale, the regenerated ones are uploaded as an artifact.
+- `windows`: `./gradlew :<lang>:buildCheck :<lang>:test` (layers 2 and 3) natively on Windows, for
+  each language but C++ (on Windows the C++ build runs in Docker, and GitHub's Windows runners
+  can't run Linux containers). 7 jobs.
 
-The jobs install ksc from the 0.11 release zip, with a pinned sha256, and use Temurin 25, Python 3.13,
-Node 24, .NET 10, Lua 5.4 (apt on Ubuntu; the pinned DEVCOM zip on Windows), PHP 8.5
-(`setup-php`) and Ruby 4.0 (`setup-ruby`). A failing Java
-job uploads its test reports as an artifact. `gen_expected.py --check` isn't run in CI: it needs
-tshark 4.6.9, and the golden files it checks are committed.
+The Windows jobs install ksc from the 0.11 release zip, with a pinned sha256, and use Temurin 25
+(with `setup-gradle`), Python 3.13, Node 24, .NET 10, Lua 5.4 (the pinned DEVCOM zip), PHP 8.5
+(`setup-php`) and Ruby 4.0 (`setup-ruby`). A failing Java job uploads its test reports as an
+artifact.
 
 ## Samples and golden files
 
@@ -145,13 +205,14 @@ tshark 4.6.9, and the golden files it checks are committed.
 file', `tests/expected/<name>.json`, made by:
 
 ```sh
-python scripts/gen_expected.py            # all samples (or name some)
-python scripts/gen_expected.py --check    # fail if any golden file is missing or stale
+./gradlew expectedUpdate                              # all samples
+./gradlew expectedUpdate -Psamples=pcapng-basic       # or some
+./gradlew expectedCheck                               # fail if any golden file is missing or stale
 ```
 
-Kaitai Struct isn't involved in making them. A plain `struct` block walker reads the sections,
+Kaitai Struct isn't involved in making them. A plain block walker (`ByteBuffer` reads, no Kaitai) reads the sections,
 blocks, interfaces, name records and statistics. tshark gives the per-packet values (interface,
-lengths, timestamp, comments) and the link-layer fields. The script stops if the two disagree.
+lengths, timestamp, comments) and the link-layer fields. The task stops if the two disagree.
 After adding a sample, run it and review the new JSON. A sample without a golden file fails
 the tests in every language.
 

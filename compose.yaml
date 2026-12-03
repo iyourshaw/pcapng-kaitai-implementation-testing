@@ -1,0 +1,35 @@
+# Run the whole build in Docker: Docker is the only prerequisite.
+#
+#   docker compose run --rm tests                                  # = check --continue
+#   docker compose run --rm tests test                             # any Gradle tasks and options
+#   docker compose run --rm tests :python:test :cpp:buildCheck
+#   docker compose run --rm tests expectedUpdate graphvizUpdate    # writes tests/expected, tests/graphviz
+#
+# The image (docker/Dockerfile) has every toolchain. The repository is mounted read-only
+# and copied into the `work` volume, where Gradle runs, so the container never touches
+# your checkout or its native build outputs. Only the committed outputs that
+# expectedUpdate and graphvizUpdate write are copied back (docker/gradle-in-docker.sh).
+# The volumes keep the build outputs and Gradle's caches between runs; remove them with
+# `docker compose down -v`.
+
+name: pcapng-kaitai-tests
+
+services:
+  tests:
+    image: pcapng-kaitai-tests
+    build: docker
+    # Rebuild on every run (Docker's layer cache makes that quick), so a changed
+    # Dockerfile is never missed.
+    pull_policy: build
+    entrypoint: ["sh", "/src/docker/gradle-in-docker.sh"]
+    command: ["check", "--continue"]
+    volumes:
+      - .:/src:ro
+      - ./tests/expected:/out/expected
+      - ./tests/graphviz:/out/graphviz
+      - work:/work
+      - gradle-home:/root/.gradle
+
+volumes:
+  work:
+  gradle-home:

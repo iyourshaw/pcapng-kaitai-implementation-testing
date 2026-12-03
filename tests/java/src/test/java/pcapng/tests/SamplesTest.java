@@ -30,7 +30,7 @@ import pcapng.formats.Pcapng;
 
 /**
  * Decodes every sample with the generated Java code and compares the result
- * with its golden file in tests/expected/ (made by scripts/gen_expected.py).
+ * with its golden file in tests/expected/ (made by ./gradlew expectedUpdate).
  * JsonUnit does the comparisons, so a failure names the JSON path that differs
  * (for example {@code [3].ts_ns}) and numbers compare by value (a long 5
  * matches the golden file's 5).
@@ -72,7 +72,7 @@ class SamplesTest {
         JsonNode expected(String key) throws IOException {
             if (expected == null) {
                 Path golden = EXPECTED.resolve(name + ".json");
-                assertThat("golden file " + golden + " (run: python scripts/gen_expected.py " + name + ")",
+                assertThat("golden file " + golden + " (run: ./gradlew expectedUpdate -Psamples=" + name + ")",
                         Files.isRegularFile(golden), is(true));
                 expected = JSON.readTree(golden.toFile());
             }

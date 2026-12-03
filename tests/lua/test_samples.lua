@@ -1,10 +1,10 @@
 -- Decodes every sample with the generated Lua code and compares the result with
--- its golden file in tests/expected/ (made by scripts/gen_expected.py).
+-- its golden file in tests/expected/ (made by ./gradlew expectedUpdate).
 --
---   lua test_samples.lua [luaunit options]     (from tests/lua; scripts/run_tests.py does this)
+--   lua test_samples.lua [luaunit options]     (from tests/lua; ./gradlew :lua:test does this)
 --
--- Needs generated/ (python scripts/compile.py --target lua) and vendor/ (the
--- Kaitai Lua runtime, luaunit and dkjson; scripts/run_tests.py fetches them).
+-- Needs generated/ (./gradlew :lua:kscCompile) and vendor/ (the
+-- Kaitai Lua runtime, luaunit and dkjson; ./gradlew :lua:luaVendor fetches them).
 
 local sep = package.config:sub(1, 1)
 local here = (arg and arg[0] or ""):match("^(.*)[/\\]") or "."
@@ -16,7 +16,7 @@ package.path = table.concat({
 -- protocol_body import each other), and Lua 5.2+ `require` recurses forever on
 -- a cycle. The modules only define globals, so this searcher marks a generated
 -- module as loaded before running it, as Python does with import cycles. Only
--- the decode tests do this; scripts/build_check.py loads them with plain
+-- the decode tests do this; ./gradlew :lua:buildCheck loads them with plain
 -- `require` and so still reports the cycle.
 table.insert(package.searchers, 2, function(name)
   local file = package.searchpath(name, here .. "/generated/?.lua")
@@ -101,7 +101,7 @@ for _, name in ipairs(names) do
       local golden = path_join(expected_dir, name .. ".json")
       local text = read_file(golden)
       if not text then
-        lu.fail("no golden file " .. golden .. "; run: python scripts/gen_expected.py " .. name)
+        lu.fail("no golden file " .. golden .. "; run: ./gradlew expectedUpdate -Psamples=" .. name)
       end
       cache.expected = json.decode(text, 1, json.null)
     end

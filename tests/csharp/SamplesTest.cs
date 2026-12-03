@@ -47,7 +47,7 @@ namespace PcapngTests
 
     /// <summary>
     /// Decodes one sample with the generated C# code and compares the result with
-    /// its golden file in tests/expected/ (made by scripts/gen_expected.py).
+    /// its golden file in tests/expected/ (made by ./gradlew expectedUpdate).
     /// Each failure lists the JSON paths that differ, for example <c>[2].ts_ns</c>.
     /// </summary>
     [TestFixtureSource(typeof(Paths), nameof(Paths.SampleNames))]
@@ -67,7 +67,7 @@ namespace PcapngTests
             {
                 string golden = Path.Combine(Paths.Expected, name + ".json");
                 Assert.That(File.Exists(golden), Is.True,
-                    $"no golden file {golden}; run: python scripts/gen_expected.py {name}");
+                    $"no golden file {golden}; run: ./gradlew expectedUpdate -Psamples={name}");
                 expected = JsonNode.Parse(File.ReadAllText(golden));
             }
             return expected[key];

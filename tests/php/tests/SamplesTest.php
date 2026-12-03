@@ -11,7 +11,7 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * Decodes every sample with the generated PHP code and compares the result with
- * its golden file in tests/expected/ (made by scripts/gen_expected.py). Each
+ * its golden file in tests/expected/ (made by ./gradlew expectedUpdate). Each
  * failure lists the JSON paths that differ, for example `[2].ts_ns`.
  */
 final class SamplesTest extends TestCase
@@ -64,7 +64,7 @@ final class SamplesTest extends TestCase
         $c = &self::$cases[$name];
         if (!isset($c['expected'])) {
             $golden = self::expectedDir() . "/$name.json";
-            $this->assertFileExists($golden, "no golden file $golden; run: python scripts/gen_expected.py $name");
+            $this->assertFileExists($golden, "no golden file $golden; run: ./gradlew expectedUpdate -Psamples=$name");
             $c['expected'] = json_decode(file_get_contents($golden), true, 512, JSON_THROW_ON_ERROR);
         }
         return $c['expected'][$key];
